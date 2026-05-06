@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ScreenTime" />
+  <meta name="theme-color" content="#f0f4ff" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>ScreenTime Controller</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f0f4ff;
+      --surface: #ffffff;
+      --surface2: #f7f8fc;
+      --border: rgba(0,0,0,0.07);
+      --border2: rgba(0,0,0,0.11);
+      --text: #1e2235;
+      --text2: #5b6380;
+      --text3: #9ba3bf;
+      /* pastel accents */
+      --blue: #6b9fff;
+      --blue-bg: #eef3ff;
+      --blue-border: rgba(107,159,255,0.3);
+      --green: #34c97a;
+      --green-bg: #edfaf3;
+      --green-border: rgba(52,201,122,0.3);
+      --green-soft: #b6f0d3;
+      --red: #f0607a;
+      --red-bg: #fff0f3;
+      --red-border: rgba(240,96,122,0.3);
+      --red-soft: #ffc5cf;
+      --purple: #9b7ff4;
+      --purple-bg: #f3f0ff;
+      --purple-border: rgba(155,127,244,0.3);
+      --amber: #f5a623;
+      --amber-bg: #fff8ec;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.07);
+      --shadow-md: 0 4px 20px rgba(0,0,0,0.10);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; overflow-x: hidden; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+
+    .app { max-width: 420px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Header */
+    .header { padding: 52px 20px 16px; display: flex; align-items: flex-start; justify-content: space-between; }
+    .header-left h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+    .header-left p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .child-badge { background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 50px; padding: 7px 13px; display: flex; align-items: center; gap: 7px; cursor: pointer; box-shadow: var(--shadow); }
+    .child-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#a5c4ff,#c5b0ff); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; }
+    .child-name { font-size: 13px; font-weight: 700; color: var(--blue); }
+
+    /* Time card */
+    .time-hero { margin: 0 16px 16px; background: linear-gradient(135deg,#ddeaff,#e8f4ff); border: 1px solid var(--blue-border); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); }
+    .time-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--blue); text-transform: uppercase; margin-bottom: 6px; }
+    .time-big { font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+    .time-big.safe { color: #3d82f7; }
+    .time-big.warn { color: var(--amber); }
+    .time-big.danger { color: var(--red); }
+    .time-big.zero { color: var(--text3); }
+    .time-of { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text2); margin-top: 4px; }
+    .progress-track { height: 5px; background: rgba(107,159,255,0.2); border-radius: 3px; margin-top: 14px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1), background 0.4s; }
+    .streak-row { display: flex; gap: 5px; margin-top: 12px; align-items: center; }
+    .streak-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .streak-text { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); margin-left: 4px; }
+
+    /* Section */
+    .section-head { padding: 4px 20px 10px; }
+    .section-head h2 { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; }
+
+    /* Reward/Penalty List */
+    .rp-grid { display: flex; flex-direction: column; gap: 7px; padding: 0 16px 16px; }
+    .rp-item { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 13px 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.15s; box-shadow: var(--shadow); user-select: none; }
+    .rp-item:active { transform: scale(0.98); }
+    .rp-item.reward-item { border-color: var(--green-border); }
+    .rp-item.reward-item:hover, .rp-item.reward-item.selected { background: var(--green-bg); border-color: var(--green); }
+    .rp-item.penalty-item { border-color: var(--red-border); }
+    .rp-item.penalty-item:hover, .rp-item.penalty-item.selected { background: var(--red-bg); border-color: var(--red); }
+    .rp-emoji { font-size: 24px; flex-shrink: 0; }
+    .rp-info { flex: 1; }
+    .rp-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .rp-desc { font-size: 11px; color: var(--text3); margin-top: 1px; }
+    .rp-mins { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+    .rp-mins.pos { color: var(--green); }
+    .rp-mins.neg { color: var(--red); }
+    .rp-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 11px; transition: all 0.15s; flex-shrink: 0; }
+    .rp-item.selected .rp-check { background: var(--green); border-color: var(--green); color: white; }
+    .rp-item.penalty-item.selected .rp-check { background: var(--red); border-color: var(--red); color: white; }
+
+    /* Divider */
+    .divider { display: flex; align-items: center; gap: 10px; margin: 0 16px 14px; }
+    .divider-line { flex: 1; height: 1px; background: var(--border2); }
+    .divider-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; }
+
+    /* Surprise Timer Box */
+    .surprise-box { margin: 0 16px 16px; background: var(--surface); border: 1.5px solid var(--purple-border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-md); }
+    .surprise-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .surprise-header .s-emoji { font-size: 28px; }
+    .surprise-header h3 { font-size: 16px; font-weight: 800; color: var(--text); }
+    .surprise-header p { font-size: 11px; color: var(--text3); margin-top: 1px; }
+    .selected-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--green-bg); border: 1px solid var(--green-border); border-radius: 50px; padding: 5px 12px; font-size: 12px; font-weight: 600; color: var(--green); margin-bottom: 14px; }
+    .selected-pill.neg { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .start-surprise-btn { width: 100%; background: linear-gradient(135deg, #b8a0ff, #9b7ff4); border: none; border-radius: var(--radius-sm); padding: 14px; font-size: 15px; font-weight: 800; font-family: 'Syne', sans-serif; color: #fff; cursor: pointer; transition: transform 0.1s, opacity 0.15s; letter-spacing: 0.2px; box-shadow: 0 4px 16px rgba(155,127,244,0.3); }
+    .start-surprise-btn:active { transform: scale(0.97); opacity: 0.9; }
+
+    /* Countdown */
+    .countdown-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .cd-selected-label { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+    .cd-ring-wrap { position: relative; width: 120px; height: 120px; }
+    .cd-ring-wrap svg { transform: rotate(-90deg); }
+    .ring-bg { stroke: rgba(155,127,244,0.15); fill: none; }
+    .ring-fill { fill: none; stroke-linecap: round; transition: stroke-dashoffset 0.9s linear; stroke: #b8a0ff; }
+    .cd-num-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 800; font-family: 'DM Mono', monospace; color: var(--purple); }
+    .cd-mystery-emoji { font-size: 20px; margin-top: -4px; }
+    .cancel-btn { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 24px; font-size: 12px; font-family: 'Syne', sans-serif; color: var(--text3); cursor: pointer; }
+
+    /* Reveal */
+    .reveal-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .reveal-emoji { font-size: 60px; animation: pop 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes pop { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+    .reveal-badge { font-size: 14px; font-weight: 800; padding: 5px 14px; border-radius: 50px; }
+    .reveal-badge.pos { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .reveal-badge.neg { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .reveal-reason { font-size: 13px; color: var(--text2); text-align: center; }
+    .reveal-mins { font-family: 'DM Mono', monospace; font-size: 30px; font-weight: 700; }
+    .reveal-mins.pos { color: var(--green); }
+    .reveal-mins.neg { color: var(--red); }
+    .reveal-btns { display: flex; gap: 8px; width: 100%; }
+    .accept-btn { flex: 1; border: none; border-radius: var(--radius-sm); padding: 12px; font-size: 13px; font-weight: 800; font-family: 'Syne', sans-serif; cursor: pointer; transition: transform 0.1s; }
+    .accept-btn:active { transform: scale(0.96); }
+    .accept-btn.pos { background: var(--green-bg); color: var(--green); border: 1.5px solid var(--green-border); }
+    .accept-btn.neg { background: var(--red-bg); color: var(--red); border: 1.5px solid var(--red-border); }
+    .reroll-btn { background: var(--purple-bg); border: 1.5px solid var(--purple-border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; font-weight: 800; font-family: 'Syne', sans-serif; color: var(--purple); cursor: pointer; }
+
+    /* Manual */
+    .custom-box { margin: 0 16px 16px; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 14px; box-shadow: var(--shadow); }
+    .custom-box h3 { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; margin-bottom: 10px; }
+    .custom-row { display: flex; gap: 7px; align-items: center; }
+    .custom-row input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 9px 11px; font-size: 14px; color: var(--text); font-family: 'DM Mono', monospace; outline: none; min-width: 0; }
+    .custom-row input:focus { border-color: var(--blue); }
+    .custom-row select { flex: 1.3; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 9px 10px; font-size: 12px; font-family: 'Syne', sans-serif; color: var(--text); outline: none; min-width: 0; -webkit-appearance: none; }
+    .apply-btn { background: var(--blue); color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 12px; font-weight: 700; font-family: 'Syne', sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(107,159,255,0.3); }
+    .apply-btn:active { transform: scale(0.95); }
+
+    /* Log */
+    .log-box { margin: 0 16px 32px; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow); }
+    .log-box h3 { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; padding: 12px 14px 10px; border-bottom: 1px solid var(--border); }
+    .log-list { max-height: 200px; overflow-y: auto; }
+    .log-entry { display: flex; align-items: center; gap: 9px; padding: 9px 14px; border-bottom: 1px solid var(--border); }
+    .log-entry:last-child { border-bottom: none; }
+    .log-pip { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .log-pip.pos { background: var(--green); }
+    .log-pip.neg { background: var(--red); }
+    .log-pip.base { background: var(--text3); }
+    .log-reason { flex: 1; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+    .log-delta { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 600; }
+    .log-delta.pos { color: var(--green); }
+    .log-delta.neg { color: var(--red); }
+    .log-t { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); }
+
+    /* Toast */
+    .toast { position: fixed; bottom: calc(24px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(12px); background: var(--surface); border: 1px solid var(--border2); border-radius: 50px; padding: 9px 18px; font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 100; box-shadow: var(--shadow-md); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.pos { color: var(--green); }
+    .toast.neg { color: var(--red); }
+
+    .hidden { display: none !important; }
+
+    /* Floating surprise box animation */
+    .surprise-box { animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>ScreenTime</h1>
+      <p id="day-label">Today</p>
+    </div>
+    <div class="child-badge" onclick="editChild()">
+      <div class="child-avatar" id="child-initials">LK</div>
+      <span class="child-name" id="child-name-badge">Liam</span>
+    </div>
+  </div>
+
+  <!-- Time Hero -->
+  <div class="time-hero">
+    <div class="time-label">Time remaining</div>
+    <div class="time-big safe" id="time-display">1h 30m</div>
+    <div class="time-of">of <span id="total-display">2h 00m</span> allowed today</div>
+    <div class="progress-track"><div class="progress-bar" id="prog-bar" style="width:75%;background:#6b9fff"></div></div>
+    <div class="streak-row" id="streak-row"></div>
+  </div>
+
+  <!-- REWARDS -->
+  <div class="section-head"><h2>🟢 Rewards — tap to select</h2></div>
+  <div class="rp-grid" id="reward-list"></div>
+
+  <!-- PENALTIES -->
+  <div class="section-head"><h2>🔴 Penalties — tap to select</h2></div>
+  <div class="rp-grid" id="penalty-list"></div>
+
+  <!-- SURPRISE TIMER (shown after selection) -->
+  <div id="surprise-section" class="hidden">
+    <div class="divider"><div class="divider-line"></div><div class="divider-label">Surprise Timer</div><div class="divider-line"></div></div>
+    <div class="surprise-box" id="surprise-box">
+
+      <!-- Idle -->
+      <div id="s-idle">
+        <div class="surprise-header">
+          <div class="s-emoji">🎲</div>
+          <div>
+            <h3>Surprise Timer</h3>
+            <p>10 second countdown, then it's applied!</p>
+          </div>
+        </div>
+        <div id="selected-pill-wrap"></div>
+        <button class="start-surprise-btn" onclick="startTimer()">🎲 Start 10-Second Surprise!</button>
+      </div>
+
+      <!-- Countdown -->
+      <div id="s-countdown" class="hidden">
+        <div class="countdown-wrap">
+          <div class="cd-selected-label" id="cd-label">Get ready...</div>
+          <div class="cd-ring-wrap">
+            <svg width="120" height="120" viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="52" stroke-width="8"/>
+              <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52" stroke-width="8"
+                stroke-dasharray="326.7" stroke-dashoffset="0"/>
+            </svg>
+            <div class="cd-num-overlay">
+              <div>
+                <div id="cd-num">10</div>
+                <div class="cd-mystery-emoji" id="cd-emoji">🎁</div>
+              </div>
+            </div>
+          </div>
+          <button class="cancel-btn" onclick="cancelTimer()">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Reveal -->
+      <div id="s-reveal" class="hidden">
+        <div class="reveal-wrap">
+          <div class="reveal-emoji" id="rv-emoji">🎉</div>
+          <div class="reveal-badge pos" id="rv-badge">Reward!</div>
+          <div class="reveal-reason" id="rv-reason">You earned extra screen time</div>
+          <div class="reveal-mins" id="rv-mins">+15 min</div>
+          <div class="reveal-btns">
+            <button class="accept-btn pos" id="rv-accept" onclick="acceptReveal()">✓ Apply</button>
+            <button class="reroll-btn" onclick="reroll()">🎲 Reroll</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Manual -->
+  <div class="custom-box" style="margin-top:8px">
+    <h3>Manual adjustment</h3>
+    <div class="custom-row">
+      <input type="number" id="custom-mins" min="1" max="180" value="10" />
+      <select id="custom-dir"><option value="1">+ Reward</option><option value="-1">− Penalty</option></select>
+      <button class="apply-btn" onclick="applyCustom()">Apply</button>
+    </div>
+  </div>
+
+  <!-- Log -->
+  <div class="section-head"><h2>Today's log</h2></div>
+  <div class="log-box">
+    <h3>Activity</h3>
+    <div class="log-list" id="log-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────
+const STORAGE_KEY = 'screentime_v5';
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+const REWARDS = [
+  { emoji:'📚', name:'Homework done', desc:'Completed all assignments', mins: 15 },
+  { emoji:'🧹', name:'Chores done', desc:'Cleaned up without being asked', mins: 20 },
+  { emoji:'📖', name:'Read a book', desc:'Spent time reading', mins: 30 },
+  { emoji:'⭐', name:'Kind & polite', desc:'Was extra kind to someone', mins: 10 },
+  { emoji:'💪', name:'Completed a challenge', desc:'Pushed through something hard', mins: 20 },
+  { emoji:'🍎', name:'Healthy choice', desc:'Made a great health decision', mins: 10 },
+  { emoji:'🤝', name:'Helped someone', desc:'Lent a hand without being asked', mins: 15 },
+  { emoji:'🎯', name:'Finished on time', desc:'Got everything done before deadline', mins: 25 },
+];
+
+const PENALTIES = [
+  { emoji:'😤', name:'Bad attitude', desc:'Negative behavior or mood', mins: -15 },
+  { emoji:'🚫', name:'Broke a rule', desc:'Did something not allowed', mins: -20 },
+  { emoji:'🤥', name:'Lied', desc:'Was not honest', mins: -25 },
+  { emoji:'😾', name:'Was rude', desc:'Rude to a person', mins: -15 },
+  { emoji:'📵', name:'Too much screen time', desc:'Already exceeded today\'s limit', mins: -30 },
+  { emoji:'⛔', name:'Very bad behavior', desc:'Serious rule violation', mins: -30 },
+  { emoji:'🙈', name:'Ignored a request', desc:'Was asked something, refused', mins: -10 },
+  { emoji:'🎮', name:'Sneaky gaming', desc:'Played without permission', mins: -20 },
+];
+
+// ─── STATE ───────────────────────────────────────────────
+function defaultState() {
+  return { childName: 'Liam', remainingMins: 90, totalMins: 120, log: [], lastDate: todayStr() };
+}
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (s) {
+      if (s.lastDate !== todayStr()) { s.remainingMins = s.totalMins; s.log = []; s.lastDate = todayStr(); }
+      return s;
+    }
+  } catch(e) {}
+  return defaultState();
+}
+let state = loadState();
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+let selectedItem = null;    // currently selected reward/penalty
+let timerInterval = null;
+let emojiInterval = null;
+let timerLeft = 0;
+let pendingReveal = null;
+const TIMER_DURATION = 10;
+const CIRCUMFERENCE = 326.7;
+
+// ─── RENDER LISTS ────────────────────────────────────────
+function renderLists() {
+  const rContainer = document.getElementById('reward-list');
+  const pContainer = document.getElementById('penalty-list');
+  rContainer.innerHTML = REWARDS.map((r,i) => `
+    <div class="rp-item reward-item" id="item-r-${i}" onclick="selectItem('reward',${i})">
+      <div class="rp-emoji">${r.emoji}</div>
+      <div class="rp-info">
+        <div class="rp-name">${r.name}</div>
+        <div class="rp-desc">${r.desc}</div>
+      </div>
+      <div class="rp-mins pos">+${r.mins}m</div>
+      <div class="rp-check" id="check-r-${i}"></div>
+    </div>`).join('');
+  pContainer.innerHTML = PENALTIES.map((p,i) => `
+    <div class="rp-item penalty-item" id="item-p-${i}" onclick="selectItem('penalty',${i})">
+      <div class="rp-emoji">${p.emoji}</div>
+      <div class="rp-info">
+        <div class="rp-name">${p.name}</div>
+        <div class="rp-desc">${p.desc}</div>
+      </div>
+      <div class="rp-mins neg">${p.mins}m</div>
+      <div class="rp-check" id="check-p-${i}"></div>
+    </div>`).join('');
+}
+
+function selectItem(type, idx) {
+  // Clear previous selection visually
+  document.querySelectorAll('.rp-item').forEach(el => { el.classList.remove('selected'); });
+  document.querySelectorAll('.rp-check').forEach(el => { el.textContent = ''; });
+
+  const list = type === 'reward' ? REWARDS : PENALTIES;
+  selectedItem = { type, idx, data: list[idx] };
+
+  const el = document.getElementById(`item-${type[0]}-${idx}`);
+  const check = document.getElementById(`check-${type[0]}-${idx}`);
+  el.classList.add('selected');
+  check.textContent = '✓';
+
+  // Show / reset surprise section
+  showSurpriseSection();
+
+  // Scroll to it
+  setTimeout(() => document.getElementById('surprise-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+}
+
+function showSurpriseSection() {
+  const sec = document.getElementById('surprise-section');
+  sec.classList.remove('hidden');
+  setTimerState('idle');
+
+  // Update pill
+  const pill = document.getElementById('selected-pill-wrap');
+  const d = selectedItem.data;
+  const isPos = d.mins > 0;
+  const sign = isPos ? '+' : '';
+  pill.innerHTML = `<div class="selected-pill ${isPos?'':'neg'}">${d.emoji} ${d.name} &nbsp;·&nbsp; ${sign}${d.mins} min</div>`;
+}
+
+// ─── TIMER ───────────────────────────────────────────────
+function setTimerState(s) {
+  ['idle','countdown','reveal'].forEach(x =>
+    document.getElementById('s-'+x).classList.toggle('hidden', x!==s));
+}
+
+function startTimer() {
+  if (!selectedItem) return;
+  timerLeft = TIMER_DURATION;
+  clearInterval(timerInterval);
+  clearInterval(emojiInterval);
+
+  const isPos = selectedItem.data.mins > 0;
+  document.getElementById('ring-fill').style.stroke = isPos ? '#34c97a' : '#f0607a';
+  document.getElementById('cd-label').textContent = isPos ? '⏳ Reward incoming...' : '⏳ Penalty incoming...';
+
+  // Animate mystery emoji
+  const pool = isPos
+    ? ['🎁','🌟','🎉','✨','🏆','💎','🍀','🎊']
+    : ['⚡','💀','🔥','⛔','🌪️','😱','❌','💥'];
+  let ei = 0;
+  document.getElementById('cd-emoji').textContent = pool[0];
+  emojiInterval = setInterval(() => {
+    ei = (ei+1) % pool.length;
+    document.getElementById('cd-emoji').textContent = pool[ei];
+  }, 300);
+
+  updateRing();
+  setTimerState('countdown');
+
+  timerInterval = setInterval(() => {
+    timerLeft--;
+    if (timerLeft <= 0) {
+      clearInterval(timerInterval);
+      clearInterval(emojiInterval);
+      revealResult();
+    } else {
+      updateRing();
+    }
+  }, 1000);
+}
+
+function updateRing() {
+  document.getElementById('cd-num').textContent = timerLeft;
+  const pct = timerLeft / TIMER_DURATION;
+  document.getElementById('ring-fill').style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+}
+
+function cancelTimer() {
+  clearInterval(timerInterval);
+  clearInterval(emojiInterval);
+  setTimerState('idle');
+}
+
+function revealResult() {
+  pendingReveal = selectedItem.data;
+  showReveal(pendingReveal);
+}
+
+function showReveal(item) {
+  const isPos = item.mins > 0;
+  const sign = isPos ? '+' : '';
+  document.getElementById('rv-emoji').textContent = item.emoji;
+  document.getElementById('rv-badge').textContent = isPos ? '🎉 Reward!' : '⚡ Penalty!';
+  document.getElementById('rv-badge').className = 'reveal-badge ' + (isPos?'pos':'neg');
+  document.getElementById('rv-reason').textContent = item.desc;
+  document.getElementById('rv-mins').textContent = sign + item.mins + ' min';
+  document.getElementById('rv-mins').className = 'reveal-mins ' + (isPos?'pos':'neg');
+  const ab = document.getElementById('rv-accept');
+  ab.textContent = isPos ? '✓ Accept Reward' : '✓ Accept Penalty';
+  ab.className = 'accept-btn ' + (isPos?'pos':'neg');
+  setTimerState('reveal');
+}
+
+function acceptReveal() {
+  if (!pendingReveal) return;
+  adjust(pendingReveal.mins, pendingReveal.name, pendingReveal.emoji);
+  pendingReveal = null;
+  // Clear selection
+  selectedItem = null;
+  document.querySelectorAll('.rp-item').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.rp-check').forEach(el => { el.textContent = ''; });
+  document.getElementById('surprise-section').classList.add('hidden');
+}
+
+function reroll() {
+  // Pick random from same type
+  const list = selectedItem.type === 'reward' ? REWARDS : PENALTIES;
+  pendingReveal = list[Math.floor(Math.random() * list.length)];
+  document.getElementById('rv-emoji').style.animation = 'none';
+  void document.getElementById('rv-emoji').offsetWidth;
+  document.getElementById('rv-emoji').style.animation = '';
+  showReveal(pendingReveal);
+}
+
+// ─── MAIN STATE ──────────────────────────────────────────
+function fmt(m) {
+  if (m <= 0) return '0m';
+  const h = Math.floor(m/60), mins = m%60;
+  if (h===0) return mins+'m'; if (mins===0) return h+'h'; return h+'h '+mins+'m';
+}
+function nowTime() {
+  const d = new Date(); let h = d.getHours(), m = d.getMinutes();
+  const ap = h>=12?'pm':'am'; h = h%12||12;
+  return h+':'+String(m).padStart(2,'0')+ap;
+}
+function adjust(delta, reason, emoji) {
+  state.remainingMins += delta;
+  if (delta > 0) state.totalMins += delta;
+  state.log.push({ delta, reason, emoji: emoji||'', time: nowTime() });
+  update();
+  showToast((delta>0?'+':'')+delta+' min — '+reason, delta>0?'pos':'neg');
+}
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast '+(type||'')+' show';
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+function update() {
+  const rem = Math.max(0, state.remainingMins), tot = Math.max(1, state.totalMins);
+  const pct = Math.round((rem/tot)*100);
+  const disp = document.getElementById('time-display');
+  disp.textContent = fmt(rem);
+  disp.className = 'time-big '+(rem===0?'zero':pct>50?'safe':pct>20?'warn':'danger');
+  document.getElementById('total-display').textContent = fmt(tot);
+  const bar = document.getElementById('prog-bar');
+  bar.style.width = pct+'%';
+  bar.style.background = rem===0?'var(--text3)':pct>50?'#6b9fff':pct>20?'var(--amber)':'var(--red)';
+  document.getElementById('day-label').textContent = DAYS[new Date().getDay()];
+  document.getElementById('child-name-badge').textContent = state.childName;
+  document.getElementById('child-initials').textContent = state.childName.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  renderStreak(); renderLog(); saveState();
+}
+function renderStreak() {
+  const row = document.getElementById('streak-row');
+  const rw = state.log.filter(e=>e.delta>0).length, pn = state.log.filter(e=>e.delta<0).length;
+  const dots = state.log.slice(-7).map(e=>`<div class="streak-dot" style="background:${e.delta>0?'var(--green)':'var(--red)'}"></div>`).join('');
+  const label = state.log.length===0?'No activity yet':`${rw} reward${rw!==1?'s':''}, ${pn} penalt${pn!==1?'ies':'y'} today`;
+  row.innerHTML = dots+`<span class="streak-text">${label}</span>`;
+}
+function renderLog() {
+  const list = document.getElementById('log-list');
+  const base = `<div class="log-entry"><div class="log-pip base"></div><div class="log-reason">Daily limit set</div><div class="log-meta"><span class="log-delta" style="color:var(--text3)">+${state.totalMins}m</span><span class="log-t">start</span></div></div>`;
+  const entries = [...state.log].reverse().map(e => {
+    const cls=e.delta>0?'pos':'neg', sign=e.delta>0?'+':'';
+    return `<div class="log-entry"><div class="log-pip ${cls}"></div><div class="log-reason">${e.emoji||''} ${e.reason}</div><div class="log-meta"><span class="log-delta ${cls}">${sign}${e.delta}m</span><span class="log-t">${e.time}</span></div></div>`;
+  }).join('');
+  list.innerHTML = entries+base;
+}
+function applyCustom() {
+  const mins = Math.max(1,Math.min(180,parseInt(document.getElementById('custom-mins').value)||10));
+  const dir = parseInt(document.getElementById('custom-dir').value);
+  adjust(mins*dir, dir>0?'Manual reward':'Manual penalty', '✋');
+}
+function editChild() {
+  const name = prompt("Child's name:", state.childName);
+  if (name && name.trim()) { state.childName = name.trim(); update(); }
+}
+
+// Init
+renderLists();
+update();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r=>r.unregister()))
+    .then(() => navigator.serviceWorker.register('sw.js'));
+}
+</script>
+</body>
+</html>
